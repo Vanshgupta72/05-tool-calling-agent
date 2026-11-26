@@ -1,0 +1,30 @@
+# Student Marks Analyzer
+
+A reusable marks-analysis program that produces subject-wise Pass/Fail results and summary statistics.
+
+## Features
+
+- Validate marks between 0 and 100.
+- Calculate total, average, minimum, and maximum.
+- Identify unique marks.
+- Count passed and failed subjects.
+- Configurable pass threshold (default: 33).
+
+## Run
+
+```bash
+python main.py
+```
+
+Enter subjects and marks when prompted. Type `done` to generate the report.
+
+## Reuse as a module
+
+```python
+from analyzer import analyze_marks
+
+report = analyze_marks({"Python": 80, "DBMS": 65, "AI": 30})
+print(report["average"])
+```
+
+No third-party dependencies are required.

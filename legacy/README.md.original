@@ -1,0 +1,48 @@
+# Tool Calling Agent
+
+A small Hugging Face chat-completions example demonstrating LLM-directed Python function calling. The model can choose between two local tools: adding two numbers and multiplying two numbers.
+
+## Architecture
+
+1. Python defines tool schemas and a registry of callable functions.
+2. The Hugging Face Inference API receives the user message and tool schemas.
+3. The model may return a tool call.
+4. The application validates the tool name, parses the JSON arguments and executes the registered Python function.
+5. The tool result is sent back to the model so it can produce a natural-language response.
+
+## Requirements
+
+- Python 3.10+
+- A Hugging Face account/token with access to an inference provider/model.
+- Network access to the Hugging Face Inference API.
+
+## Setup
+
+```powershell
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+Copy-Item .env.example .env
+```
+
+Open `.env` and add a **new** Hugging Face token:
+
+```dotenv
+HF_TOKEN=hf_your_new_token
+```
+
+Run from the project root:
+
+```powershell
+python -m src.main
+```
+
+## Security notice
+
+The uploaded archive contained a real Hugging Face token in `.env`. That credential has been excluded from this package. **Revoke the exposed token in your Hugging Face account immediately**, then create a new token and place it only in your local `.env` file. Never commit `.env`.
+
+## Limitations
+
+- The example is a learning project, not a production agent framework.
+- Tool calls are model-generated inputs; validate arguments and restrict the registry before adding tools that access files, networks or external systems.
+- Provider/model availability and tool-calling support can change. If the configured model/provider does not support tool calls, select a compatible model/provider.
