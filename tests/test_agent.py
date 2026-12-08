@@ -146,3 +146,46 @@ def test_agent_enforces_tool_round_limit():
     client = FakeClient([tool_message, tool_message])
     with pytest.raises(RuntimeError, match="Tool-call limit"):
         run_agent(client, "Keep calculating.", max_tool_rounds=1)
+
+
+
+@pytest.mark.parametrize("kwargs", [
+    {"max_tool_rounds": 0},
+    {"max_tool_rounds": 11},
+    {"max_tool_rounds": True},
+    {"max_tokens": 0},
+    {"max_tokens": 4097},
+    {"max_tokens": True},
+])
+def test_agent_rejects_out_of_range_execution_limits(kwargs):
+    with pytest.raises(ValueError):
+        run_agent(FakeClient([]), "Hello", **kwargs)
+
+
+def test_agent_rejects_oversized_user_prompt():
+    with pytest.raises(ValueError, match="10000 characters"):
+        run_agent(FakeClient([]), "x" * 10001)
+
+
+def test_agent_rejects_duplicate_tool_call_ids():
+    duplicate_calls = {"role": "assistant", "tool_calls": [
+        {"id": "same", "type": "function", "function": {
+            "name": "calculate_sum", "arguments": '{"a": 1, "b": 2}'
+        }},
+        {"id": "same", "type": "function", "function": {
+            "name": "calculate_multiply", "arguments": '{"a": 2, "b": 3}'
+        }},
+    ]}
+    with pytest.raises(ValueError, match="duplicate tool call IDs"):
+        run_agent(FakeClient([duplicate_calls]), "Calculate both.")
+
+
+def test_agent_rejects_excessive_tool_calls_in_one_response():
+    calls = [
+        {"id": f"call_{index}", "type": "function", "function": {
+            "name": "calculate_sum", "arguments": '{"a": 1, "b": 2}'
+        }}
+        for index in range(9)
+    ]
+    with pytest.raises(ValueError, match="maximum 8"):
+        run_agent(FakeClient([{"role": "assistant", "tool_calls": calls}]), "Calculate.")
