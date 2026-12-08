@@ -1,5 +1,7 @@
 # Tool Calling Agent
 
+[![CI](https://github.com/Vanshgupta72/05-tool-calling-agent/actions/workflows/ci.yml/badge.svg)](https://github.com/Vanshgupta72/05-tool-calling-agent/actions/workflows/ci.yml)
+
 A learning-focused LLM agent that uses Hugging Face chat completions to decide when to call local Python functions. The project demonstrates the complete tool-calling loop: tool schemas → model decision → validated local execution → tool result → model response.
 
 ## Available tools
