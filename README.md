@@ -47,6 +47,24 @@ Tool result message (matching tool_call_id)
     +---- back to model (bounded number of rounds)
 ```
 
+## Agent execution sequence
+
+```mermaid
+flowchart TD
+    A[User prompt and conversation] --> B[Hugging Face chat completion]
+    B --> C{Tool calls returned?}
+    C -- No --> D[Final assistant response]
+    C -- Yes --> E[Allow-list lookup]
+    E --> F[Parse and validate arguments]
+    F --> G[Execute approved local Python tool]
+    G --> H[Append tool result with call ID]
+    H --> I{Maximum tool rounds reached?}
+    I -- No --> B
+    I -- Yes --> J[Stop bounded tool loop]
+```
+
+Tool calls are model-generated requests, not trusted commands. The local allow-list and argument validation determine what can execute; this project intentionally does not expose arbitrary shell or code execution.
+
 ## Requirements
 
 - Python 3.10+
