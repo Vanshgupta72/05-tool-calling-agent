@@ -1,3 +1,6 @@
+"""Core validation and reporting logic for student marks."""
+import math
+from numbers import Real
 from statistics import mean
 
 
@@ -9,18 +12,19 @@ def validate_marks(subject_marks):
         name = str(subject).strip()
         if not name:
             raise ValueError("Subject name cannot be empty.")
-        if isinstance(marks, bool) or not isinstance(marks, (int, float)):
+        if isinstance(marks, bool) or not isinstance(marks, Real):
             raise ValueError(f"Marks for {name} must be numeric.")
-        if not 0 <= marks <= 100:
-            raise ValueError(f"Marks for {name} must be between 0 and 100.")
+        if not math.isfinite(float(marks)) or not 0 <= marks <= 100:
+            raise ValueError(f"Marks for {name} must be a finite number between 0 and 100.")
         cleaned[name] = float(marks)
     return cleaned
 
 
 def analyze_marks(subject_marks, pass_mark=33):
     marks = validate_marks(subject_marks)
-    if not 0 <= pass_mark <= 100:
-        raise ValueError("Pass mark must be between 0 and 100.")
+    if (isinstance(pass_mark, bool) or not isinstance(pass_mark, Real)
+            or not math.isfinite(float(pass_mark)) or not 0 <= pass_mark <= 100):
+        raise ValueError("Pass mark must be a finite number between 0 and 100.")
 
     values = list(marks.values())
     results = {
