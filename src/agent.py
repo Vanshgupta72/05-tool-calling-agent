@@ -92,8 +92,16 @@ def run_agent(client, user_message, model=HF_MODEL, max_tool_rounds=MAX_TOOL_ROU
     """Run a user turn, handling multiple tool calls and bounded follow-up rounds."""
     if not isinstance(user_message, str) or not user_message.strip():
         raise ValueError("User message cannot be empty.")
-    if max_tool_rounds < 1:
-        raise ValueError("max_tool_rounds must be at least 1.")
+    if len(user_message) > 10_000:
+        raise ValueError("User message must be at most 10000 characters.")
+    if not isinstance(model, str) or not model.strip() or len(model) > 200:
+        raise ValueError("Model identifier must be a non-empty string of at most 200 characters.")
+    if (isinstance(max_tool_rounds, bool) or not isinstance(max_tool_rounds, int)
+            or not 1 <= max_tool_rounds <= 10):
+        raise ValueError("max_tool_rounds must be an integer between 1 and 10.")
+    if (isinstance(max_tokens, bool) or not isinstance(max_tokens, int)
+            or not 1 <= max_tokens <= 4096):
+        raise ValueError("max_tokens must be an integer between 1 and 4096.")
 
     messages = [
         {"role": "system", "content": SYSTEM_PROMPT},
@@ -116,6 +124,17 @@ def run_agent(client, user_message, model=HF_MODEL, max_tool_rounds=MAX_TOOL_ROU
             raise RuntimeError(
                 f"Tool-call limit ({max_tool_rounds}) reached before the model produced a final answer."
             )
+
+        if len(tool_calls) > 8:
+            raise ValueError("Model returned too many tool calls in one response (maximum 8).")
+
+        call_ids = [item.get("id") for item in tool_calls if isinstance(item, dict)]
+        if len(call_ids) != len(tool_calls) or any(
+            not isinstance(call_id, str) or not call_id for call_id in call_ids
+        ):
+            raise ValueError("Model returned a tool call without a valid call ID.")
+        if len(set(call_ids)) != len(call_ids):
+            raise ValueError("Model returned duplicate tool call IDs.")
 
         messages.append(assistant_dict)
         for tool_call in tool_calls:
