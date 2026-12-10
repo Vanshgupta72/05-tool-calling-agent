@@ -189,3 +189,28 @@ def test_agent_rejects_excessive_tool_calls_in_one_response():
     ]
     with pytest.raises(ValueError, match="maximum 8"):
         run_agent(FakeClient([{"role": "assistant", "tool_calls": calls}]), "Calculate.")
+
+
+def test_agent_returns_sanitized_error_when_tool_raises_unexpected_exception(monkeypatch):
+    from src import agent as agent_module
+
+    def broken_tool(**_kwargs):
+        raise RuntimeError("database password leaked by provider")
+
+    monkeypatch.setitem(agent_module.TOOL_REGISTRY, "calculate_sum", broken_tool)
+    client = FakeClient([
+        {"role": "assistant", "tool_calls": [
+            {"id": "call_broken", "type": "function", "function": {
+                "name": "calculate_sum", "arguments": '{"a": 2, "b": 3}'
+            }}
+        ]},
+        {"role": "assistant", "content": "The calculation could not be completed."}
+    ])
+
+    answer = run_agent(client, "Add two numbers.")
+    tool_message = client.requests[1]["messages"][-1]
+    payload = json.loads(tool_message["content"])
+
+    assert answer == "The calculation could not be completed."
+    assert payload == {"ok": False, "error": "Tool execution failed."}
+    assert "password" not in tool_message["content"]
