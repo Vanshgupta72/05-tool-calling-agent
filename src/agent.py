@@ -1,10 +1,13 @@
 """A bounded, validated tool-calling agent using Hugging Face chat completions."""
 import json
+import logging
 import math
 from numbers import Real
 
 from .tool_registry import TOOLS, TOOL_REGISTRY, get_tool_schema
 from .config import HF_MODEL, MAX_TOOL_ROUNDS, MAX_TOKENS
+
+logger = logging.getLogger(__name__)
 
 SYSTEM_PROMPT = (
     "You are a helpful assistant. Use the available tools when they are useful. "
@@ -87,6 +90,17 @@ def _call_model(client, messages, model, max_tokens):
         raise RuntimeError("The inference provider returned no response choices.")
     return response.choices[0].message
 
+def _notify_tool_call(callback, tool_name, raw_arguments, result, error):
+    """Run optional telemetry without changing the outcome of an executed tool."""
+    if callback is None:
+        return
+    try:
+        callback(tool_name, raw_arguments, result, error)
+    except Exception:
+        # A monitoring hook must never turn a successful tool execution into a false failure.
+        logger.exception("Tool-call observer failed for %s.", tool_name)
+
+
 def run_agent(client, user_message, model=HF_MODEL, max_tool_rounds=MAX_TOOL_ROUNDS,
               max_tokens=MAX_TOKENS, on_tool_call=None):
     """Run a user turn, handling multiple tool calls and bounded follow-up rounds."""
@@ -150,20 +164,17 @@ def run_agent(client, user_message, model=HF_MODEL, max_tool_rounds=MAX_TOOL_ROU
             try:
                 result = execute_tool(tool_name, raw_arguments)
                 tool_payload = {"ok": True, "result": result}
-                if on_tool_call:
-                    on_tool_call(tool_name, raw_arguments, result, None)
+                _notify_tool_call(on_tool_call, tool_name, raw_arguments, result, None)
             except (ValueError, TypeError, KeyError) as exc:
                 # Return validation feedback without executing invalid tool requests.
                 tool_payload = {"ok": False, "error": str(exc)}
-                if on_tool_call:
-                    on_tool_call(tool_name, raw_arguments, None, str(exc))
+                _notify_tool_call(on_tool_call, tool_name, raw_arguments, None, str(exc))
             except Exception:
                 # Do not expose provider, filesystem, or implementation details to the model.
                 tool_payload = {"ok": False, "error": "Tool execution failed."}
-                if on_tool_call:
-                    on_tool_call(
-                        tool_name, raw_arguments, None, "Tool execution failed."
-                    )
+                _notify_tool_call(
+                    on_tool_call, tool_name, raw_arguments, None, "Tool execution failed."
+                )
 
             messages.append({
                 "role": "tool",
