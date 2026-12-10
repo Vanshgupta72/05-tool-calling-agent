@@ -214,3 +214,30 @@ def test_agent_returns_sanitized_error_when_tool_raises_unexpected_exception(mon
     assert answer == "The calculation could not be completed."
     assert payload == {"ok": False, "error": "Tool execution failed."}
     assert "password" not in tool_message["content"]
+
+
+def test_observer_callback_failure_does_not_mark_successful_tool_as_failed(caplog):
+    def broken_observer(*_args):
+        raise RuntimeError("telemetry backend unavailable")
+
+    client = FakeClient([
+        {"role": "assistant", "tool_calls": [
+            {"id": "call_observed", "type": "function", "function": {
+                "name": "calculate_sum", "arguments": '{"a": 2, "b": 3}'
+            }}
+        ]},
+        {"role": "assistant", "content": "The sum is 5."}
+    ])
+
+    answer = run_agent(
+        client,
+        "Add two and three.",
+        on_tool_call=broken_observer,
+    )
+
+    tool_message = client.requests[1]["messages"][-1]
+    payload = json.loads(tool_message["content"])
+
+    assert answer == "The sum is 5."
+    assert payload == {"ok": True, "result": 5.0}
+    assert "Tool-call observer failed" in caplog.text
