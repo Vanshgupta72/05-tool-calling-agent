@@ -153,10 +153,17 @@ def run_agent(client, user_message, model=HF_MODEL, max_tool_rounds=MAX_TOOL_ROU
                 if on_tool_call:
                     on_tool_call(tool_name, raw_arguments, result, None)
             except (ValueError, TypeError, KeyError) as exc:
-                # Return safe validation feedback to the model; do not execute unknown tools.
+                # Return validation feedback without executing invalid tool requests.
                 tool_payload = {"ok": False, "error": str(exc)}
                 if on_tool_call:
                     on_tool_call(tool_name, raw_arguments, None, str(exc))
+            except Exception:
+                # Do not expose provider, filesystem, or implementation details to the model.
+                tool_payload = {"ok": False, "error": "Tool execution failed."}
+                if on_tool_call:
+                    on_tool_call(
+                        tool_name, raw_arguments, None, "Tool execution failed."
+                    )
 
             messages.append({
                 "role": "tool",
