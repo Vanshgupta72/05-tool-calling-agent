@@ -4,18 +4,33 @@ from numbers import Real
 from statistics import mean
 
 
+MAX_SUBJECTS = 50
+MAX_SUBJECT_NAME_LENGTH = 80
+
+
 def validate_marks(subject_marks):
     if not isinstance(subject_marks, dict) or not subject_marks:
         raise ValueError("Provide at least one subject and its marks.")
+    if len(subject_marks) > MAX_SUBJECTS:
+        raise ValueError(f"At most {MAX_SUBJECTS} subjects can be analyzed.")
+
     cleaned = {}
     for subject, marks in subject_marks.items():
-        name = str(subject).strip()
+        if not isinstance(subject, str):
+            raise ValueError("Subject names must be strings.")
+        name = subject.strip()
         if not name:
             raise ValueError("Subject name cannot be empty.")
+        if len(name) > MAX_SUBJECT_NAME_LENGTH:
+            raise ValueError(
+                f"Subject names must be at most {MAX_SUBJECT_NAME_LENGTH} characters."
+            )
         if isinstance(marks, bool) or not isinstance(marks, Real):
             raise ValueError(f"Marks for {name} must be numeric.")
         if not math.isfinite(float(marks)) or not 0 <= marks <= 100:
             raise ValueError(f"Marks for {name} must be a finite number between 0 and 100.")
+        if name in cleaned:
+            raise ValueError(f"Duplicate subject name after trimming: {name}.")
         cleaned[name] = float(marks)
     return cleaned
 
@@ -44,9 +59,10 @@ def analyze_marks(subject_marks, pass_mark=33):
 
 
 def print_report(student_name, subject_marks, pass_mark=33):
-    report = analyze_marks(subject_marks, pass_mark)
+    marks = validate_marks(subject_marks)
+    report = analyze_marks(marks, pass_mark)
     print(f"\n===== RESULT REPORT: {student_name} =====")
-    for subject, score in subject_marks.items():
+    for subject, score in marks.items():
         status = report["results"][subject]
         print(f"{subject}: {score:g}/100 — {status}")
     print(f'Total: {report["total"]:g}')
