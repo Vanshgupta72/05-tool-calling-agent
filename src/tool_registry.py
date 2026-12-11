@@ -39,13 +39,13 @@ TOOLS = [
         "type": "function",
         "function": {
             "name": "analyze_student_marks",
-            "description": "Analyze subject marks, calculate total/average/minimum/maximum and pass/fail counts.",
+            "description": "Analyze up to 50 subjects, each with a name of at most 80 characters, and calculate total/average/minimum/maximum and pass/fail counts.",
             "parameters": {
                 "type": "object",
                 "properties": {
                     "subject_marks": {
                         "type": "object",
-                        "description": "Mapping of subject names to numeric marks from 0 to 100.",
+                        "description": "Mapping of at most 50 subject names (maximum 80 characters each) to numeric marks from 0 to 100.",
                         "additionalProperties": {"type": "number"}
                     },
                     "pass_mark": {
