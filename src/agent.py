@@ -59,9 +59,13 @@ def _validate_arguments(tool_name, arguments):
         marks = arguments["subject_marks"]
         if not isinstance(marks, dict) or not marks:
             raise ValueError("'subject_marks' must be a non-empty object.")
+        if len(marks) > 50:
+            raise ValueError("At most 50 subjects can be analyzed.")
         for subject, value in marks.items():
             if not isinstance(subject, str) or not subject.strip():
                 raise ValueError("Subject names must be non-empty strings.")
+            if len(subject.strip()) > 80:
+                raise ValueError("Subject names must be at most 80 characters.")
             if isinstance(value, bool) or not isinstance(value, Real) or not math.isfinite(float(value)):
                 raise ValueError(f"Marks for '{subject}' must be finite numbers.")
         if "pass_mark" in arguments:
