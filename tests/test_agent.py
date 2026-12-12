@@ -241,3 +241,15 @@ def test_observer_callback_failure_does_not_mark_successful_tool_as_failed(caplo
     assert answer == "The sum is 5."
     assert payload == {"ok": True, "result": 5.0}
     assert "Tool-call observer failed" in caplog.text
+
+def test_agent_rejects_malformed_function_payload_from_model():
+    malformed = {
+        "role": "assistant",
+        "tool_calls": [{
+            "id": "call_malformed",
+            "type": "function",
+            "function": ["not", "an", "object"],
+        }],
+    }
+    with pytest.raises(ValueError, match="invalid function payload"):
+        run_agent(FakeClient([malformed]), "Run a tool.")
