@@ -158,6 +158,8 @@ def run_agent(client, user_message, model=HF_MODEL, max_tool_rounds=MAX_TOOL_ROU
         for tool_call in tool_calls:
             call_id = tool_call.get("id")
             function_data = tool_call.get("function") or {}
+            if not isinstance(function_data, dict):
+                raise ValueError("Model returned a tool call with an invalid function payload.")
             tool_name = function_data.get("name")
             raw_arguments = function_data.get("arguments")
             if not isinstance(call_id, str) or not call_id:
